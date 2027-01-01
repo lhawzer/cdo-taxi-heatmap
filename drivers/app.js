@@ -70,6 +70,8 @@ function drawRoads(){
 }
 function drawArr(){
  const cut=live?Date.now()-18e5:at(day,hour),L=arrivals(day).concat(live?arrivals(day+1):[]).filter(x=>x.t>=cut);
+ const on=x=>new Date(x+'T00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'}),i=info(day),f=LIST.flights[i.w];
+ $('asrc').textContent=(f===i.iso?'Flights are from the list for this day.':'Flights are from the list for '+on(f)+', so some may be different.')+' Ferry times were last checked '+on(LIST.ferries)+'.';$('esrc').textContent=on(LIST.events);
  $('ah').textContent=live?'Next arrivals':'Arrivals from '+label(hour);
  for(const [u,y,n] of [['af','ferry',3],['ap','flight',5]])fill($(u),L.filter(x=>x.y===y).slice(0,n).map(x=>({b:(live&&x.t>=at(day+1,0)?'Tomorrow ':'')+clock(x.t),x:'from '+O[x.o]+', '+x.n,btn:x.id?'Remove':'',go:()=>save(m=>{delete m.a[x.id]},$('amsg'),'Arrival removed.')})),'None listed for the rest of this day.');
 }
@@ -165,6 +167,7 @@ draw();setInterval(draw,3e4);tickAlert();setInterval(tickAlert,3e4);
  try{const [d,u]=self.taxi?[taxi.db,taxi.user]:[];
   const id=u&&await u.id();if(!d||!id)return off();
   d.doc('alerts/latest').onSnapshot(s=>{news=s.exists?s.data():null;tickAlert()},()=>{});
+  d.doc('alerts/listings').onSnapshot(s=>{if(s.exists&&!setListings(s.data()))draw()},()=>{});
   d.collection('reports').onSnapshot(s=>{clearTimeout(t);setDocs(s.docs.map(x=>({...x.data(),id:x.id})));const m=docs.find(x=>x.id===id);me=id;if(!busy)mine={z:{...m?.z},w:{...m?.w},a:{...m?.a},b:{...m?.b},e:{...m?.e}};if(!s.metadata?.fromCache)db=d;draw()},()=>{db=null;off();draw()});
  }catch(e){off()}
 })();
