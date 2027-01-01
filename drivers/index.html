@@ -63,7 +63,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #gate section{display:grid;gap:16px}#gate form{display:grid;gap:14px}
 #gate label{display:grid;gap:4px;font-weight:600}#gate label small{font-weight:400}
 #gate input{font:600 17px/1.2 Overpass,system-ui,sans-serif;min-height:48px;width:100%;padding:8px 12px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
-#gate h1{font-size:30px}#gate ul.plain{margin:0;padding-left:20px;display:grid;gap:4px}
+#gate h1{font-size:30px}#asked{display:grid;gap:14px}#go-forgot{font-size:17px}#asked ol{margin:0;padding-left:22px;display:grid;gap:8px}#gate ul.plain{margin:0;padding-left:20px;display:grid;gap:4px}
 .say{font-weight:600;color:var(--hot)}.say:empty{display:none}.say.ok{color:inherit}
 .link{border:0;text-decoration:underline;padding:9px 0;justify-content:flex-start}
 .box{background:var(--fill);border-radius:10px;padding:16px;display:grid;gap:8px}.box b.big{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
@@ -95,8 +95,12 @@ button,a.b,select,input[type=date],input[type=time],input[type=text]{min-height:
 <p class="s">Busy levels are estimates, not live passenger counts. Your name and mobile number are used only for your account and payments. Other drivers see your reports without your name. You can ask the owner to delete your account.</p></form>
 <form id="f-in" hidden><h2>Sign in</h2><label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="09XX XXX XXXX" required></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-<p class="say" role="alert"></p><button class="main">Sign in</button><button type="button" class="link" data-to="up">Create an account, free for 3 days</button>
-<p class="s">Forgot your password? Message the owner, who can give you a temporary one.</p></form></section>
+<p class="say" role="alert"></p><button class="main">Sign in</button>
+<button type="button" class="link" id="go-forgot">Forgot password?</button><button type="button" class="link" data-to="up">Create an account, free for 3 days</button></form>
+<form id="f-forgot" hidden><h2>Forgot password?</h2><p>Type the mobile number you signed up with. The owner will call that number and give you a temporary password.</p>
+<label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX" required></label>
+<p class="say" role="alert"></p><button class="main">Ask for a new password</button><button type="button" class="link" data-to="in">Back to sign in</button></form>
+<div id="asked" hidden><h2>Request sent</h2><div class="box"><p>If this number has an account:</p><ol><li>Wait for the owner to call you on that number.</li><li>Sign in with the temporary password the owner gives you.</li><li>Tap <b>My account</b>, then <b>Change password</b>, to make your own.</li></ol><p>Your free or paid days stay the same, so don’t make a new account.</p></div><button type="button" class="link" data-to="in">Back to sign in</button></div></section>
 <section id="g-details" hidden><h1>Start your free trial</h1><form id="f-det"><label>Your name<input name="name" autocomplete="name" maxlength="60" required></label>
 <label>Invite code, if you have one<input name="invite" autocomplete="off" autocapitalize="characters" maxlength="12"></label>
 <p class="say" role="alert"></p><button class="main">Start 3-day free trial</button></form><button class="link" data-out>Sign out</button></section>
@@ -112,6 +116,7 @@ button,a.b,select,input[type=date],input[type=time],input[type=text]{min-height:
 <details><summary>Change password</summary><form id="f-pw"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><p class="say" role="alert"></p><button>Save new password</button></form></details>
 <button class="link" data-out>Sign out</button></section>
 <section id="g-owner" hidden><div><h1>Owner page</h1><p id="o-sum"></p></div><div class="acts"><button id="o-back">My account</button><button id="o-new">Refresh</button></div><p class="say" id="o-say" role="alert"></p>
+<div id="o-ask" hidden><h2>Forgot password</h2><p class="s">Call the driver on the number shown here, and give the temporary password only on that call.</p><div id="o-asks"></div></div>
 <div><h2>Payments to check</h2><p class="s">Find the reference number in your GCash history first. Approve only if the amount is there.</p><div id="o-pend"></div></div>
 <div class="box"><h2>Your own copy</h2><p>Save your payment list on this phone about once a week. The app has no other backup.</p><button id="o-csv">Download payment list</button><p class="s" id="o-csvmsg" role="status"></p></div>
 <form id="f-set"><h2>Your GCash and invite settings</h2><label>Account name<input name="gname" maxlength="60" required></label><label>GCash number<input name="gnum" type="tel" inputmode="tel" required></label><label>Free days for an invite<input name="gdays" type="number" inputmode="numeric" min="0" max="60" required><small class="s">Both drivers get these days when the new driver's first payment is approved. Use 0 to stop.</small></label><p class="say" role="alert"></p><button>Save</button></form>

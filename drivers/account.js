@@ -8,7 +8,7 @@
     BAD_CODE: 'This invite code was not found. Check it, or leave it empty.', BAD_REF: 'The reference number must have 13 digits. Check your GCash receipt.', REF_USED: 'This reference number was already used.',
     ALREADY_WAITING: 'You already have a payment waiting to be checked.', NOT_OWNER: 'Only the owner can do this.',
     PHONE_EXISTS: 'This mobile number already has an account. Sign in instead, or message the owner if it is not yours.', BAD_PASSWORD: 'Choose a password with at least 8 characters that is harder to guess.',
-    'Invalid login credentials': 'Wrong mobile number or password.',
+    'Invalid login credentials': 'Wrong mobile number or password. If you forgot it, tap “Forgot password?” below.',
     'rate limit': 'Too many tries. Wait a few minutes and try again.', 'different from the old': 'Choose a password you have not used here.',
     'Password should': 'Choose a longer password that is harder to guess.', 'fetch': 'No connection. Check your signal and try again.', 'Failed to send a request': 'No connection. Check your signal and try again.',
   };
@@ -32,7 +32,7 @@
   function drawAccount() {
     const s = status(acct), set = acct.settings, waiting = acct.payments.some(p => p.status === 'pending');
     $('a-title').textContent = s.title; $('a-text').textContent = s.text; $('acct').textContent = s.tab;
-    $('a-map').hidden = !acct.access; $('a-owner').hidden = !acct.admin;
+    $('a-map').hidden = !acct.access; $('a-owner').hidden = !acct.admin; $('a-owner').textContent = 'Owner page' + (acct.todo ? ': ' + acct.todo + ' waiting' : '');
     $('f-pay').hidden = waiting || acct.admin || !set.gcash_number; $('p-closed').hidden = waiting || acct.admin || !!set.gcash_number;
     $('p-amt').textContent = '₱' + set.price; $('p-num').textContent = pretty(set.gcash_number); $('p-name').textContent = set.gcash_name;
     const inv = acct.invites; $('a-inv').hidden = acct.admin || !set.invite_days;
@@ -68,6 +68,7 @@
     const a = await api.account(); if (g !== gen) return; acct = a;
     if (!a) { await api.signOut(); return screen('auth'); }
     if (!a.driver) return screen('details');
+    known(1);
     if (a.access && toMap) return openMap();
     showAccount();
   }
@@ -110,10 +111,16 @@
   });
   form('f-det', async v => { await api.startTrial(v.name, v.invite); await route(); });
   form('f-in', async (v, f) => { await api.signIn(v.phone, v.password); f.reset(); await route(); });
+  form('f-forgot', async (v, f) => { await api.askReset(v.phone); f.reset(); f.querySelector('.say').textContent = ''; side('asked'); });
   form('f-pay', async (v, f) => { acct = await api.pay(v.ref); f.reset(); showAccount(); });
   form('f-pw', async (v, f) => { await api.changePassword(v.password); f.reset(); return 'New password saved.'; });
   form('f-set', async v => { await api.ownerSettings(v.gname, v.gnum, +v.gdays); return 'Saved. Drivers now see these details.'; });
-  for (const b of document.querySelectorAll('[data-to]')) b.onclick = () => { $('f-up').hidden = b.dataset.to !== 'up'; $('f-in').hidden = b.dataset.to !== 'in'; };
+  const side = to => { $('f-up').hidden = to !== 'up'; $('f-in').hidden = to !== 'in'; $('f-forgot').hidden = to !== 'forgot'; $('asked').hidden = to !== 'asked'; };
+  $('go-forgot').onclick = () => { $('f-forgot').elements.phone.value = $('f-in').elements.phone.value; side('forgot'); };
+  for (const b of document.querySelectorAll('[data-to]')) b.onclick = () => side(b.dataset.to);
+  // a phone that has used an account opens on Sign in, not on the sign-up form
+  var known = v => { try { if (v) localStorage.setItem('cdo-known', '1'); return localStorage.getItem('cdo-known'); } catch (e) { return ''; } };
+  if (known()) side('in');
   for (const b of document.querySelectorAll('[data-out]')) b.onclick = async () => { await api.signOut().catch(() => {}); location.reload(); };
   $('acct').onclick = () => { showAccount(); check(); };
   $('a-map').onclick = () => openMap().catch(fail);
@@ -133,6 +140,10 @@
       if (p.status !== 'approved') { const y = el('button', 'Approve', p.status === 'pending' ? 'main' : ''); act(y, () => api.ownerDecide(p.id, true)); a.append(y); }
       if (p.status !== 'rejected') { const n = el('button', p.status === 'pending' ? 'Reject' : 'Undo approval'); twice(n, () => api.ownerDecide(p.id, false)); a.append(n); } return c; };
     const list = (u, L, none) => $(u).replaceChildren(...(L.length ? L : [el('p', none, 's')]));
+    const asked = d.drivers.filter(x => x.reset_asked); $('o-ask').hidden = !asked.length;
+    $('o-asks').replaceChildren(...asked.map(x => { const c = el('div', '', 'card'), a = el('div', '', 'acts'), tel = el('a', 'Call ' + pretty(x.phone), 'b'), b = el('button', 'Make temporary password', 'main'), n = el('button', 'Not needed'), out = el('p'); tel.href = 'tel:' + x.phone;
+      b.onclick = async () => { b.disabled = true; try { out.textContent = 'Temporary password: ' + await api.ownerReset(x.id) + '. It shows only now, so call the driver before you leave this page.'; n.hidden = true; } catch (e) { out.textContent = explain(e); b.disabled = false; } };
+      act(n, () => api.ownerClearReset(x.id)); a.append(b, tel, n); c.append(el('b', x.name), el('p', 'Asked ' + date(x.reset_asked), 's'), a, out); return c; }));
     list('o-pend', d.payments.filter(p => p.status === 'pending').map(pay), 'No payments waiting.');
     list('o-done', d.payments.filter(p => p.status !== 'pending').map(pay), 'None yet.');
     list('o-drv', d.drivers.map(x => { const c = el('div', '', 'card'), e = ends(x), b = el('button', 'Reset password'), a = el('div', '', 'acts'), out = el('p');
