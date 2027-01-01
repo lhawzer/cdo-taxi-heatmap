@@ -23,8 +23,8 @@ if(self.L){
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
  const fit=()=>map.fitBounds([[8.449,124.606],[8.511,124.669]],{animate:false});fit();
+ if(L.HeatLayer){const go=L.HeatLayer.prototype._redraw;L.HeatLayer.prototype._redraw=function(){if(!this._canvas.width||!this._canvas.height||!this._heat._width||!this._heat._height||!$('map').clientWidth){this._frame=null;return}go.call(this)}}
  if(L.heatLayer)heat=L.heatLayer([],{radius:innerWidth<600?40:55,blur:innerWidth<600?28:38,max:1,maxZoom:10,minOpacity:.12,gradient:{.25:'#ffe98a',.5:'#fbbf3a',.72:'#f2701d',1:'#cf1f10'}}).addTo(map);
- if(heat){const go=heat._redraw;heat._redraw=function(){if(!this._canvas.width||!this._canvas.height||!$('map').clientWidth){this._frame=null;return}go.call(this)}}
  for(const z of Z){pins[z.id]=L.marker(z.p,{icon:L.divIcon({className:'pin',iconSize:[0,0],html:`<b></b><span style="transform:translate(${T[z.id]||'-50%,-32px'})">${z.n}</span>`}),alt:z.n,title:z.n}).addTo(map).on('click',()=>pick(z.id))}
  let fitted=$('map').clientWidth>0;new ResizeObserver(()=>{if(!$('map').clientWidth)return;map.invalidateSize();if(!fitted){fitted=true;fit()}draw()}).observe($('map'));
 }else $('map').textContent='The map could not load. The ranked list below still works.';
@@ -155,7 +155,7 @@ function drawAlert(){
  $('at0').textContent=['Best area: '+top[0].area+', '+f.hours,'',...top.map((x,i)=>(i+1)+'. '+x.area+': '+x.level.toLowerCase()+', best at '+x.best_hours.join(', ')),'',f.recent_driver_reports.length?'Drivers: '+f.recent_driver_reports.slice(0,3).join('. '):'No recent driver reports.',...(f.road_warnings.length?['Road warnings: '+f.road_warnings.slice(0,3).join('. ')]:[]),'','Check your phone only while parked.'].join('\n');
  $('as0').textContent='This is an estimate from the map. News and weather are not checked here.'}
 function openAlert(){drawAlert();if(!$('alert').open)$('alert').showModal()}
-function tickAlert(){const k=shift().key;if($('alert').open)drawAlert();else if(k&&k!==seen&&!document.hidden)openAlert()}
+function tickAlert(){const k=shift().key;if($('alert').open)drawAlert();else if(k&&k!==seen&&!document.hidden&&!$('app').hidden)openAlert()}
 $('aopen').onclick=openAlert;$('aok').onclick=()=>$('alert').close();
 $('alert').addEventListener('close',()=>{const k=shift().key;if(!k)return;seen=k;try{localStorage.setItem('cdo-alert',k)}catch(e){}});
 document.addEventListener('visibilitychange',tickAlert);

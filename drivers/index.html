@@ -113,6 +113,7 @@ button,a.b,select,input[type=date],input[type=time],input[type=text]{min-height:
 <button class="link" data-out>Sign out</button></section>
 <section id="g-owner" hidden><div><h1>Owner page</h1><p id="o-sum"></p></div><div class="acts"><button id="o-back">My account</button><button id="o-new">Refresh</button></div><p class="say" id="o-say" role="alert"></p>
 <div><h2>Payments to check</h2><p class="s">Find the reference number in your GCash history first. Approve only if the amount is there.</p><div id="o-pend"></div></div>
+<div class="box"><h2>Your own copy</h2><p>Save your payment list on this phone about once a week. The app has no other backup.</p><button id="o-csv">Download payment list</button><p class="s" id="o-csvmsg" role="status"></p></div>
 <form id="f-set"><h2>Your GCash and invite settings</h2><label>Account name<input name="gname" maxlength="60" required></label><label>GCash number<input name="gnum" type="tel" inputmode="tel" required></label><label>Free days for an invite<input name="gdays" type="number" inputmode="numeric" min="0" max="60" required><small class="s">Both drivers get these days when the new driver's first payment is approved. Use 0 to stop.</small></label><p class="say" role="alert"></p><button>Save</button></form>
 <div><h2>Drivers</h2><div id="o-drv"></div></div><details><summary>Checked payments</summary><div id="o-done"></div></details></section>
 </main>

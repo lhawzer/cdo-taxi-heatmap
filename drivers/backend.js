@@ -20,6 +20,7 @@
     ownerList: () => call('owner_list'),
     ownerDecide: (payment, approve) => call('owner_decide', { payment, approve }),
     ownerSettings: (gcash_name, gcash_number, invite_days) => call('owner_settings', { gcash_name, gcash_number, invite_days }),
+    ownerExport: () => call('owner_export'),
     ownerReset: target => call('owner_reset_password', { target }),
   };
 })();

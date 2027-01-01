@@ -18,7 +18,7 @@
   const pretty = p => p.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3');
   let acct = null, mapOn = false, started = false, gen = 0;
 
-  function screen(name) { for (const s of SCREENS) $('g-' + s).hidden = s !== name; $('gate').hidden = name === 'map'; $('app').hidden = name !== 'map'; mapOn = name === 'map'; if (!mapOn) $('remind').hidden = true; scrollTo({ top: 0 }); }
+  function screen(name) { for (const s of SCREENS) $('g-' + s).hidden = s !== name; $('gate').hidden = name === 'map'; $('app').hidden = name !== 'map'; mapOn = name === 'map'; if (!mapOn) { $('remind').hidden = true; if ($('alert').open) $('alert').close(); } scrollTo({ top: 0 }); }
   const ms = t => t ? Date.parse(t) : 0;
   const ends = d => Math.max(ms(d.trial_ends), ms(d.paid_until));
   // what the driver has now, in the server's time
@@ -140,6 +140,24 @@
       const reset = () => { b.textContent = 'Tap again to reset'; b.onclick = async () => { b.disabled = true; try { out.textContent = 'Temporary password: ' + await api.ownerReset(x.id) + '. Call the driver on the number above to give it.'; } catch (er) { out.textContent = explain(er); } }; }; b.onclick = reset; return c; }), 'No drivers yet.');
     if (!$('f-set').contains(document.activeElement)) { $('f-set').elements.gname.value = d.settings.gcash_name; $('f-set').elements.gnum.value = d.settings.gcash_number; $('f-set').elements.gdays.value = d.settings.invite_days; }
   }
+  // Spaces in the numbers keep spreadsheets from dropping the first 0 or rounding the reference. A leading quote stops a name from running as a formula.
+  const csv = rows => '\ufeff' + rows.map(r => r.map(v => { v = String(v ?? ''); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
+  $('o-csv').onclick = async () => {
+    const b = $('o-csv'), say = $('o-csvmsg'); b.disabled = true; say.textContent = '';
+    try {
+      const L = await api.ownerExport(), day = new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+      const when = t => t ? new Date(Date.parse(t) + 288e5).toISOString().slice(0, 16).replace('T', ' ') : '';
+      if (!L.length) say.textContent = 'No payments yet.';
+      else if (api.preview) say.textContent = 'The download works in the real app only.';
+      else {
+        const a = el('a'); a.href = URL.createObjectURL(new Blob([csv([['Driver', 'Mobile number', 'Sent', 'Checked', 'Amount (PHP)', 'GCash reference', 'Status', 'Access ends'],
+          ...L.map(p => [p.name, pretty(p.phone), when(p.sent_at), when(p.decided_at), p.amount, p.ref.replace(/^(\d{4})(\d{3})(\d{6})$/, '$1 $2 $3'), p.status, when(p.ends)])])], { type: 'text/csv' }));
+        a.download = 'cdo-taxi-payments-' + day + '.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+        say.textContent = 'Saved ' + L.length + (L.length === 1 ? ' payment' : ' payments') + '. Look in your phone’s Downloads.';
+      }
+    } catch (e) { say.textContent = explain(e); }
+    b.disabled = false;
+  };
   const openOwner = () => { screen('owner'); $('o-say').textContent = ''; owner().catch(e => { $('o-say').textContent = explain(e); }); };
   $('a-owner').onclick = $('o-new').onclick = openOwner; $('o-back').onclick = () => route(false).catch(fail);
   // let drivers check what they typed on a small keyboard
