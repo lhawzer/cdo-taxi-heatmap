@@ -24,9 +24,9 @@
   // what the driver has now, in the server's time
   function status(a) {
     const d = a.driver, now = ms(a.now), left = ends(d) - now, days = Math.ceil(left / 864e5), paid = ms(d.paid_until) > now, n = days + (days === 1 ? ' day' : ' days') + ' left';
+    if (a.admin) return { title: 'Owner account', text: 'Your access never ends.', tab: 'My account' };
     if (left > 0) return { title: !paid ? 'Free trial' : a.payments.some(p => p.status === 'approved') ? 'Subscribed' : 'Free days', soon: left <= (paid ? 3 : 1) * 864e5 && !a.admin && !a.payments.some(p => p.status === 'pending'), day: days, text: n + '. Ends ' + date(ends(d)) + '.', tab: days <= 3 ? (paid ? 'Renew: ' : 'Trial: ') + n : 'My account' };
-    if (a.access && !a.admin) return { title: 'Payment being checked', text: 'You can use the map until ' + date(d.grace_until) + ' while the owner checks your payment.', tab: 'Payment being checked' };
-    if (a.admin) return { title: 'Owner account', text: 'You always have access.', tab: 'My account' };
+    if (a.access) return { title: 'Payment being checked', text: 'You can use the map until ' + date(d.grace_until) + ' while the owner checks your payment.', tab: 'Payment being checked' };
     return { title: d.paid_until ? 'Your subscription has ended' : 'Your free trial has ended', text: a.payments.some(p => p.status === 'pending') ? 'Your payment is waiting to be checked. The map opens when the owner approves it.' : 'Subscribe to open the map again.', tab: 'My account' };
   }
   function drawAccount() {
@@ -136,7 +136,7 @@
     list('o-pend', d.payments.filter(p => p.status === 'pending').map(pay), 'No payments waiting.');
     list('o-done', d.payments.filter(p => p.status !== 'pending').map(pay), 'None yet.');
     list('o-drv', d.drivers.map(x => { const c = el('div', '', 'card'), e = ends(x), b = el('button', 'Reset password'), a = el('div', '', 'acts'), out = el('p');
-      c.append(el('b', x.name), el('p', pretty(x.phone) + '. ' + (e > now ? (ms(x.paid_until) > now ? (x.paid ? 'Subscribed until ' : 'Free days until ') : 'Free trial until ') : 'Ended ') + date(e) + (x.host ? '. Invited by ' + x.host : ''), 's'), a, out); a.append(b);
+      c.append(el('b', x.name), el('p', pretty(x.phone) + '. ' + (x.phone === acct.driver.phone ? 'Owner, access never ends' : (e > now ? (ms(x.paid_until) > now ? (x.paid ? 'Subscribed until ' : 'Free days until ') : 'Free trial until ') : 'Ended ') + date(e)) + (x.host ? '. Invited by ' + x.host : ''), 's'), a, out); a.append(b);
       const reset = () => { b.textContent = 'Tap again to reset'; b.onclick = async () => { b.disabled = true; try { out.textContent = 'Temporary password: ' + await api.ownerReset(x.id) + '. Call the driver on the number above to give it.'; } catch (er) { out.textContent = explain(er); } }; }; b.onclick = reset; return c; }), 'No drivers yet.');
     if (!$('f-set').contains(document.activeElement)) { $('f-set').elements.gname.value = d.settings.gcash_name; $('f-set').elements.gnum.value = d.settings.gcash_number; $('f-set').elements.gdays.value = d.settings.invite_days; }
   }
