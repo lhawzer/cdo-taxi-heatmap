@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDO taxi heatmap for drivers</title>
+<meta name="description" content="Busy-area map for taxi drivers in Cagayan de Oro. Free for 3 days, then ₱150 for every 30 days.">
+<meta name="theme-color" content="#13242e">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d2430);--land:light-dark(#fbfbf2,#1d3138);--town:light-dark(#eeeedd,#172830);--line:light-dark(#c9b9a4,#3a525a);--ink:light-dark(#13242e,#f2f5ee);--soft:light-dark(#4b5b63,#a9bbc0);--bg:light-dark(#fff,#101c22);--hot:light-dark(#c62a12,#ff8a63);--btn:light-dark(#13242e,#f2f5ee);--on:light-dark(#fff,#13242e);--fill:light-dark(#fff0c2,#3b3218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:26px;line-height:1.05;font-weight:800}h2{font-size:20px;line-height:1.15;font-weight:800}
+button,a.b{font:600 16px/1.2 Overpass,system-ui,sans-serif;min-height:44px;padding:9px 14px;border-radius:8px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--btn)!important;color:var(--on)!important}
+button[aria-pressed=true]{background:var(--fill);border-width:2.5px}
+:focus-visible{outline:3px solid #2d7ff0;outline-offset:2px}
+small,.s{font-size:14px;color:var(--soft)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+#app{display:grid;grid-template-columns:minmax(0,1fr)}
+#map{height:50vh;height:50svh;min-height:300px;background:var(--sea);z-index:0;font:inherit}
+.pane{padding:16px;display:grid;gap:18px;align-content:start}
+.top{padding:12px 16px;display:flex;gap:12px;justify-content:space-between;align-items:center}
+.pin{background:none;border:0}.pin b{position:absolute;width:12px;height:12px;left:-6px;top:-6px;border-radius:50%;background:var(--btn);border:2px solid var(--bg)}.pin span{position:absolute;left:0;top:0;white-space:nowrap;font:700 13px/1 Overpass,sans-serif;background:var(--bg);color:var(--ink);padding:6px 7px;border-radius:6px;border:1.5px solid var(--ink)}
+.pin.bad span::after{content:' !';color:var(--hot)}.pin.on.bad span::after{color:inherit}
+.pin.on span{background:var(--btn);color:var(--on)}
+.leaflet-control-attribution{font:13px Overpass,sans-serif!important;background:var(--bg)!important;color:var(--soft)!important}.leaflet-control-attribution a{color:inherit!important}
+@media(min-width:860px){#app{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto 1fr;height:100vh}.top,#nav{grid-column:2}#map{grid-column:1;grid-row:1/4;height:100%}.pane{grid-column:2;overflow:auto}}
+
+
+.time{display:grid;gap:6px}.time div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot)}
+#sel{background:var(--fill);margin-inline:-16px;padding:16px;display:grid;gap:12px}
+.rep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+select,input[type=date],input[type=time]{font:600 16px/1.2 Overpass,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+.f{display:grid;gap:4px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.stk{display:grid;gap:10px}#next{background:var(--btn);color:var(--on);margin:0 -16px;padding:16px}
+#next .s{color:inherit}#traffic{flex:none}#next h2{font-size:26px}#next a.b{background:var(--on);color:var(--btn);border-color:var(--on)}
+#next .alt button{color:inherit;border-color:currentColor;width:100%;justify-content:space-between;gap:10px;text-align:left}
+.rows{list-style:none;margin:0;padding:0}.rows li{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;min-height:44px}
+.rows b{font-weight:800}.rows button{flex:none;font-size:14px;padding:6px 10px}h3{margin:0;font-size:16px;line-height:1.3;font-weight:800}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+.two .full{grid-column:1/3}input[type=text]{font:600 16px/1.2 Overpass,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+#nav{display:grid;grid-template-columns:.8fr 1.25fr 1.1fr 1fr .8fr;position:sticky;top:0;z-index:2;background:var(--bg);border-block:1px solid var(--line)}#nav button{border:0;border-radius:0;padding:8px 0;border-bottom:4px solid transparent}#nav button[aria-pressed=true]{background:none;border-bottom-color:var(--hot);font-weight:800}
+.tb{display:flex;gap:8px;flex:none}@media(max-width:430px){.tb{flex-direction:column}}
+#alert{width:min(440px,calc(100vw - 32px));max-height:85vh;overflow:auto;border:0;border-radius:12px;padding:20px;background:var(--bg);color:var(--ink)}#alert::backdrop{background:rgb(0 0 0/.55)}
+#alert[open]{display:grid;gap:14px}#at0{white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:859px){#app:not([data-view=map]) #map{display:none}}
+#next #rain{color:inherit;border-color:currentColor}#next #rain[aria-pressed=true]{background:#2d6fd2;color:#fff;border-color:#fff}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sos{font-size:22px!important;min-height:60px!important;background:#c62a12!important;color:#fff!important;border-color:#c62a12!important}
+.rows a{flex:none;color:inherit;font-weight:800;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+#warn{border:2px solid var(--hot);border-radius:8px;padding:10px 12px;font-weight:600}
+#list{list-style:none;margin:8px 0 0;padding:0}
+#list button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:left;font-weight:600}
+#list i{grid-column:1/3;height:8px;border-radius:4px;background:var(--town);display:block;overflow:hidden}#list i b{display:block;height:100%}
+
+#gate{max-width:480px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+#gate section{display:grid;gap:16px}#gate form{display:grid;gap:14px}
+#gate label{display:grid;gap:4px;font-weight:600}#gate label small{font-weight:400}
+#gate input{font:600 17px/1.2 Overpass,system-ui,sans-serif;min-height:48px;width:100%;padding:8px 12px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+#gate h1{font-size:30px}#gate ul.plain{margin:0;padding-left:20px;display:grid;gap:4px}
+.say{font-weight:600;color:var(--hot)}.say:empty{display:none}.say.ok{color:inherit}
+.link{border:0;text-decoration:underline;padding:9px 0;justify-content:flex-start}
+.box{background:var(--fill);border-radius:10px;padding:16px;display:grid;gap:8px}.box b.big{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.card{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+#a-pays b{flex:none}#remind{background:var(--fill);padding:12px 16px;display:grid;gap:8px;font-weight:600}.card p{overflow-wrap:anywhere}#gate button:disabled{opacity:.5}
+/* phones: slim header, map and "go next" on one screen, sections in a thumb-reach bar at the bottom */
+#gate .main,#gate form button.main{min-height:54px;font-size:18px}.pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#remind .acts button{min-height:48px}
+@media(max-width:859px){
+#app{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.top{flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px}.top>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top h1{font-size:19px;flex:none}.top #live{text-align:right}.top .tb{flex-direction:row}.top .tb>*{flex:1 1 auto;white-space:nowrap;padding:8px 6px;font-size:14.5px;min-height:46px}
+#map{height:46vh;height:46svh;min-height:300px}
+.pane{padding-top:0}.pane>section:not(#next):not(#sel){padding-top:4px}#next{padding-top:14px}#app:not([data-view=map]) .pane{padding-top:12px}
+button,a.b,select,input[type=date],input[type=time],input[type=text]{min-height:48px}.rows button{font-size:15px;min-height:48px;padding:8px 14px}
+#nav{position:fixed;inset:auto 0 0;z-index:5;border-block:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{min-height:60px;border-bottom:0;border-top:4px solid transparent;font-size:15px}#nav button[aria-pressed=true]{border-top-color:var(--hot)}
+}
+</style></head><body>
+<main id="gate">
+<p id="g-wait" role="status">Loading…</p>
+<section id="g-auth" hidden><div><h1>CDO taxi heatmap</h1><p>See which areas in Cagayan de Oro are usually busy, hour by hour, and where to go next.</p></div>
+<form id="f-up"><div class="box"><b class="big">Free for 3 days</b><p>After that, ₱150 for every 30 days. No automatic charge.</p></div>
+<label>Your name<input name="name" autocomplete="name" maxlength="60" required></label>
+<label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX" required><small class="s">You will sign in with this number. One free trial for each number.</small></label>
+<label>Invite code, if you have one<input name="invite" autocomplete="off" autocapitalize="characters" maxlength="12"></label>
+<label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required><small class="s">At least 8 characters.</small></label>
+<p class="say" role="alert"></p><button class="main">Start 3-day free trial</button><button type="button" class="link" data-to="in">I already have an account</button>
+<p class="s">Busy levels are estimates, not live passenger counts. Your name and mobile number are used only for your account and payments. Other drivers see your reports without your name. You can ask the owner to delete your account.</p></form>
+<form id="f-in" hidden><h2>Sign in</h2><label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="09XX XXX XXXX" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<p class="say" role="alert"></p><button class="main">Sign in</button><button type="button" class="link" data-to="up">Create an account, free for 3 days</button>
+<p class="s">Forgot your password? Message the owner, who can give you a temporary one.</p></form></section>
+<section id="g-details" hidden><h1>Start your free trial</h1><form id="f-det"><label>Your name<input name="name" autocomplete="name" maxlength="60" required></label>
+<label>Invite code, if you have one<input name="invite" autocomplete="off" autocapitalize="characters" maxlength="12"></label>
+<p class="say" role="alert"></p><button class="main">Start 3-day free trial</button></form><button class="link" data-out>Sign out</button></section>
+<section id="g-acct" hidden><div><h1 id="a-title"></h1><p id="a-text"></p></div><button class="main" id="a-map">Open the map</button>
+<form id="f-pay"><h2>Subscribe for 30 days</h2><div class="box"><p>1. Send this amount with GCash:</p><b class="big" id="p-amt"></b><p>to</p><b class="big" id="p-num"></b><p id="p-name"></p><div class="acts"><button type="button" id="p-copy">Copy number</button></div></div>
+<label>2. Type the GCash reference number<input name="ref" inputmode="numeric" autocomplete="off" maxlength="20" required><small class="s">The 13 digits on your GCash receipt.</small></label>
+<p class="say" role="alert"></p><button class="main">I have paid</button><p class="s">The owner checks each payment by hand. Keep your receipt until it is approved.</p></form>
+<p class="box" id="p-closed" hidden>Payments are not open yet. Please message the owner.</p>
+<div class="box" id="a-inv"><h2>Invite a driver</h2><p id="i-text"></p><p>Your code:</p><b class="big" id="i-code"></b><div class="acts"><button id="i-copy">Copy invite message</button></div><p class="s" id="i-count"></p></div>
+<div id="a-hist"><h2>Your payments</h2><ul class="rows" id="a-pays"></ul></div>
+<button id="a-inst" hidden>Install the app on this phone</button>
+<button id="a-owner">Owner page</button>
+<details><summary>Change password</summary><form id="f-pw"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><p class="say" role="alert"></p><button>Save new password</button></form></details>
+<button class="link" data-out>Sign out</button></section>
+<section id="g-owner" hidden><div><h1>Owner page</h1><p id="o-sum"></p></div><div class="acts"><button id="o-back">My account</button><button id="o-new">Refresh</button></div><p class="say" id="o-say" role="alert"></p>
+<div><h2>Payments to check</h2><p class="s">Find the reference number in your GCash history first. Approve only if the amount is there.</p><div id="o-pend"></div></div>
+<form id="f-set"><h2>Your GCash and invite settings</h2><label>Account name<input name="gname" maxlength="60" required></label><label>GCash number<input name="gnum" type="tel" inputmode="tel" required></label><label>Free days for an invite<input name="gdays" type="number" inputmode="numeric" min="0" max="60" required><small class="s">Both drivers get these days when the new driver's first payment is approved. Use 0 to stop.</small></label><p class="say" role="alert"></p><button>Save</button></form>
+<div><h2>Drivers</h2><div id="o-drv"></div></div><details><summary>Checked payments</summary><div id="o-done"></div></details></section>
+</main>
+<div id="remind" role="status" hidden><p id="r-text"></p><div class="acts"><button id="r-pay">Renew now</button><button id="r-no">Later</button></div></div>
+<div id="app" data-view="map" hidden>
+<header class="top"><div><h1>CDO taxi heatmap</h1><p class="s" id="live" role="status">Connecting to live reports…</p></div>
+<div class="tb"><button id="acct">My account</button><button id="aopen">Shift alert</button><a class="b" id="traffic" target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=8.4822,124.6472&amp;zoom=14&amp;layer=traffic">Live traffic</a></div></header>
+<dialog id="alert" aria-labelledby="ah0"><h2 id="ah0"></h2><p id="at0"></p><p class="s" id="as0"></p><button class="main" id="aok">OK</button></dialog>
+<div id="map" role="application" aria-label="Demand map of Cagayan de Oro"></div>
+<nav id="nav" aria-label="Sections"><button data-v="map">Map</button><button data-v="arrivals">Arrivals</button><button data-v="events">Events</button><button data-v="roads">Roads</button><button data-v="help">Help</button></nav>
+<div class="pane">
+
+<p id="warn" hidden></p>
+<section id="next" class="stk" data-in="map"><label class="f s" for="from">Where are you now?<select id="from"></select></label>
+<div aria-live="polite" class="stk"><div><p class="s" id="nk">Go next to</p><h2 id="nn"></h2><p id="nw"></p></div><a class="b" id="ngo" target="_blank" rel="noopener">Directions in Google Maps</a><div class="stk alt" id="nalt"></div></div><button id="rain" aria-pressed="false">Rain mode: off</button><p class="s" id="rn" hidden></p></section>
+<section class="time" data-in="map"><div><h2 id="when"></h2><button id="now">Now</button></div>
+<label class="s" for="hour">Slide to check another hour</label><input id="hour" type="range" min="0" max="23" step="1">
+<label class="f s" for="date">Day<input id="date" type="date"></label><p id="day" class="s"></p></section>
+<section id="sel" aria-live="polite" data-in="map"><div><h2 id="zn"></h2><p id="zw"></p><p class="s" id="zr"></p></div>
+<div id="post"><p style="font-weight:600;margin-bottom:8px">What do you see there now?</p><div class="rep" id="rep"></div><p class="s" id="msg" role="status" style="margin-top:8px"></p></div>
+<div id="was"><p style="font-weight:600" id="wq"></p><p class="s" style="margin-bottom:8px">Your answer corrects the estimate for this area and hour.</p><div class="three" id="wb"></div><p class="s" id="wmsg" role="status" style="margin-top:8px"></p></div>
+<a class="b main" id="go" target="_blank" rel="noopener">Directions in Google Maps</a></section>
+<section data-in="map"><h2>Best areas</h2><ol id="list"></ol></section>
+<section class="stk" data-in="arrivals"><h2 id="ah">Arrivals</h2><div><h3>Ferries at Macabalan</h3><ul class="rows" id="af"></ul></div><div><h3>Flights at Laguindingan</h3><ul class="rows" id="ap"></ul></div>
+<details id="addbox"><summary>Add an arrival</summary><div class="stk"><div class="two"><label class="f s" for="ay">Type<select id="ay"><option value="ferry">Ferry</option><option value="flight">Flight</option></select></label><label class="f s" for="ao">From<select id="ao"></select></label>
+<label class="f s" for="ad">Day<select id="ad"><option value="0">Today</option><option value="1">Tomorrow</option></select></label><label class="f s" for="at">Arrival time<input id="at" type="time"></label></div><button id="add">Share arrival</button></div></details><p class="s" id="amsg" role="status"></p>
+<p class="s">Listed times, not live tracking. Flights are from the December 23, 2026 schedule, so some may not run every day. Ferry times are from the December 2026 Trans-Asia listing and the September 2026 2GO listing, and other ferry lines are not included. Check <a href="https://www.trip.com/flights/status/cgy/" target="_blank" rel="noopener" style="color:inherit">today’s flights</a> or the ferry company before you go.</p></section>
+<section class="stk" data-in="events"><h2>Events</h2><p class="s">Many people need a ride when an event ends, so the map gets busier there around that time.</p><ul class="rows" id="el"></ul>
+<details id="evbox"><summary>Add an event</summary><div class="stk"><div class="two"><label class="f s full" for="en">Event name<input id="en" type="text" maxlength="40" autocomplete="off"></label><label class="f s full" for="ez">Nearest area<select id="ez"></select></label><label class="f s" for="ed">Day<input id="ed" type="date"></label><label class="f s" for="et">Time it ends<input id="et" type="time"></label></div><button id="eadd">Share event</button></div></details><p class="s" id="emsg" role="status"></p>
+<p class="s">Found in event listings and news on December 26, 2026. This is not a full list, and plans can change.</p></section>
+<section class="stk" data-in="roads"><h2>Road warnings</h2><ul class="rows" id="rl"></ul>
+<label class="f s" for="rp">Where is the problem?<select id="rp"></select></label><div class="rep" id="rk"></div><p class="s" id="rmsg" role="status"></p></section>
+<section class="stk" data-in="roads"><h2>Be careful here when it rains</h2><ul class="rows" id="fl"></ul><p class="s">News reports named these roads as flooded in the years shown. This is not live and other roads can flood too. Do not drive through deep water.</p></section>
+<section class="stk" data-in="help"><h2>Emergency</h2><a class="b sos" href="tel:911">Call 911</a><p class="s">Police, fire, ambulance and rescue.</p></section>
+<section class="stk" data-in="help"><h2>Find a stop</h2><label class="f s" for="hz">Near<select id="hz"></select></label><div class="rep" id="hf"></div><p class="s">Opens Google Maps, which shows what is open now.</p></section>
+<section class="stk" data-in="help"><h2>Police stations</h2><ul class="rows" id="hp"></ul></section>
+<section class="stk" data-in="help"><h2>Fire stations</h2><ul class="rows" id="hb"></ul></section>
+<section class="stk" data-in="help"><h2>Traffic office (RTA)</h2><ul class="rows" id="ht"></ul><p class="s">Police and fire numbers are from a local listing updated June and August 2026. The RTA number is from an older 2024 listing. I have not called them, so use 911 first in an emergency.</p></section>
+<section class="s" data-in="map"><p>Heat is an estimate of usual demand by day and hour, not a count of people. Passenger and taxi reports change it for 45 minutes. "Was it busy?" answers correct it slowly, and count most for the same area, hour and kind of day. Road warnings stay for 90 minutes (accident), 3 hours (flood) or 12 hours (closed road), or until a driver marks them clear. Travel times are rough and do not use live traffic. Place positions are approximate; directions search Google Maps by name.</p><p style="margin-top:8px">Report only when parked. Other drivers using this app can see reports, road warnings, busy answers, and added arrivals and events, without names.</p></section>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="geo.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="backend.js"></script>
+<script src="account.js"></script>
+</body></html>
