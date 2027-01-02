@@ -2,7 +2,7 @@
 {
 const $=i=>document.getElementById(i);
 // where each label sits around its dot
-const T={air:'10px,-50%',bulua:'-35%,-36px',agora:'10px,-60%',limket:'10px,-50%',centrio:'-10%,-35px',nmmc:'calc(-100% + 8px),-36px',divi:'calc(-100% - 10px),-30%',cogon:'-62%,12px',port:'-50%,-36px',carmen:'-50%,-36px',kauswagan:'-50%,-36px',iponan:'-25%,10px',balul:'-50%,-36px',macas:'-50%,10px',camam:'10px,-35%',gusa:'-60%,-36px'};
+const T={air:'10px,-50%',bulua:'-35%,-36px',agora:'10px,-60%',limket:'10px,-50%',centrio:'-10%,-35px',nmmc:'calc(-100% + 14px),-36px',divi:'calc(-100% - 10px),-30%',cogon:'-62%,12px',port:'-50%,-36px',carmen:'-50%,-36px',kauswagan:'-50%,-36px',patag:'calc(-100% - 8px),0',buluah:'-58%,9px',iponan:'-32%,10px',balul:'-50%,-36px',macas:'-50%,10px',camam:'10px,-35%',gusa:'-60%,-36px'};
 // rough drive: straight line x 1.4 at about 20 km/h in the city, slower downtown from 5 to 8 PM. The airport is 46 km by road.
 const drive=(a,b)=>{if(a===b)return{km:0,min:0};if(a.id==='air'||b.id==='air')return{km:46,min:75};
  const dy=(a.p[0]-b.p[0])*110.6,dx=(a.p[1]-b.p[1])*110,km=Math.hypot(dx,dy)*1.4,slow=hour>=17&&hour<=20&&b.id!=='bulua'&&b.id!=='port'?1.4:1;return{km,min:Math.max(3,km*3*slow)}};
@@ -22,7 +22,7 @@ if(self.L){
  shapes=[TOWNS,BGY].map((g,i)=>L.geoJSON(g,{pane:'land',interactive:false,style:{weight:i?1:1.5,fillOpacity:1}}).addTo(map));paint();
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
- const fit=()=>map.fitBounds([[8.440,124.604],[8.508,124.688]],{animate:false});fit();
+ const fit=()=>map.fitBounds([[8.441,124.602],[8.506,124.687]],{animate:false});fit();
  if(L.HeatLayer){const go=L.HeatLayer.prototype._redraw;L.HeatLayer.prototype._redraw=function(){if(!this._canvas.width||!this._canvas.height||!this._heat._width||!this._heat._height||!$('map').clientWidth){this._frame=null;return}go.call(this)}}
  if(L.heatLayer)heat=L.heatLayer([],{radius:innerWidth<600?40:55,blur:innerWidth<600?28:38,max:1,maxZoom:10,minOpacity:.12,gradient:{.25:'#ffe98a',.5:'#fbbf3a',.72:'#f2701d',1:'#cf1f10'}}).addTo(map);
  for(const z of Z){pins[z.id]=L.marker(z.p,{icon:L.divIcon({className:'pin',iconSize:[0,0],html:`<b></b><span style="transform:translate(${T[z.id]||'-50%,-32px'})">${z.n}</span>`}),alt:z.n,title:z.n}).addTo(map).on('click',()=>pick(z.id))}
